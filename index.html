@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simplex M Grande — Paso a Paso</title>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f7f5f0;
+  --surface: #ffffff;
+  --panel: #f0ede6;
+  --border: #ddd8cc;
+  --ink: #1a1714;
+  --ink-dim: #7a7265;
+  --ink-light: #b0a898;
+  --accent: #c0392b;
+  --accent2: #2471a3;
+  --accent3: #1e8449;
+  --accent4: #8e44ad;
+  --gold: #b7770d;
+  --pivot-bg: #fff3cd;
+  --pivot-border: #f0a500;
+  --entering-bg: #eaf6ee;
+  --leaving-bg: #fdecea;
+  --done-bg: #eaf6ee;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  padding: 2rem 1rem 4rem;
+}
+
+.container { max-width: 860px; margin: 0 auto; }
+
+/* HEADER */
+header {
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 1.2rem;
+  margin-bottom: 2rem;
+}
+
+.header-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.4rem;
+}
+
+h1 {
+  font-family: 'Lora', serif;
+  font-size: 1.8rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.subtitle {
+  font-size: 0.82rem;
+  color: var(--ink-dim);
+  margin-top: 0.35rem;
+}
+
+/* PROBLEM BOX */
+.problem-box {
+  background: var(--ink);
+  color: #f7f5f0;
+  border-radius: 10px;
+  padding: 1.4rem 1.8rem;
+  margin-bottom: 2rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+}
+
+@media (max-width: 580px) { .problem-box { grid-template-columns: 1fr; } }
+
+.problem-box .plabel {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #b0a898;
+  margin-bottom: 0.5rem;
+}
+
+.problem-box .math {
+  font-family: 'Fira Code', monospace;
+  font-size: 0.88rem;
+  line-height: 2;
+}
+
+.problem-box .c-obj { color: #f4d03f; }
+.problem-box .c-c1  { color: #85c1e9; }
+.problem-box .c-c2  { color: #f1948a; }
+.problem-box .c-nn  { color: #82e0aa; }
+
+/* STEP PROGRESS */
+.progress-bar {
+  display: flex;
+  align-items: stretch;
+  margin-bottom: 2rem;
+  border-bottom: 3px solid var(--border);
+}
+
+.prog-step {
+  flex: 0 0 30px;
+  text-align: center;
+  padding: 0.45rem 0;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--ink-light);
+  border-bottom: 3px solid transparent;
+  margin-bottom: -3px;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.prog-step:hover { color: var(--ink-dim); border-color: var(--ink-dim); }
+.prog-step.done { border-color: var(--accent3); color: var(--accent3); }
+.prog-step.active {
+  flex: 0 0 auto;
+  padding: 0.45rem 0.8rem;
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  overflow: visible;
+}
+
+/* NAV */
+.nav-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.btn {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 0.5rem 1.1rem;
+  border-radius: 6px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+
+.btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+.btn.primary:hover:not(:disabled) {
+  background: #a93226;
+  border-color: #a93226;
+  color: #fff;
+}
+
+.step-counter {
+  margin-left: auto;
+  font-family: 'Fira Code', monospace;
+  font-size: 0.75rem;
+  color: var(--ink-dim);
+}
+
+/* STEP CARD */
+.step-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 1.2rem;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+
+.step-card.active-card { border-color: var(--accent); }
+.step-card.done-card  { border-color: var(--accent3); opacity: 0.85; }
+
+.step-card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.9rem 1.4rem;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.step-num {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.step-num.done-num   { background: var(--accent3); color: #fff; }
+.step-num.active-num { background: var(--accent); color: #fff; }
+.step-num.future-num { background: var(--border); color: var(--ink-dim); }
+
+.step-card-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.step-card-body { padding: 1.3rem 1.4rem; }
+
+/* EXPLANATION BLOCKS */
+.explain {
+  font-family: 'Lora', serif;
+  font-size: 0.9rem;
+  line-height: 1.8;
+  color: var(--ink);
+  margin-bottom: 1rem;
+}
+
+.explain em { font-style: italic; }
+.explain strong { font-weight: 600; }
+
+.callout {
+  border-left: 3px solid var(--accent2);
+  background: #eaf4fb;
+  border-radius: 0 8px 8px 0;
+  padding: 0.75rem 1rem;
+  margin: 0.8rem 0;
+  font-size: 0.82rem;
+  line-height: 1.7;
+  color: #1a4a6e;
+}
+
+.callout.warning {
+  border-color: var(--gold);
+  background: #fef9ec;
+  color: #5d3a00;
+}
+
+.callout.success {
+  border-color: var(--accent3);
+  background: #eaf6ee;
+  color: #145a32;
+}
+
+.callout.danger {
+  border-color: var(--accent);
+  background: #fdecea;
+  color: #6b1010;
+}
+
+.callout .callout-title {
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 0.35rem;
+  display: block;
+}
+
+/* TABLA SIMPLEX */
+.table-wrapper { overflow-x: auto; margin: 1rem 0; }
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-family: 'Fira Code', monospace;
+  font-size: 0.8rem;
+}
+
+th {
+  background: var(--ink);
+  color: #f7f5f0;
+  padding: 0.5rem 0.8rem;
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+th.entering-th { background: var(--accent3); color: #fff; }
+th.struck { background: #888; color: #ddd; text-decoration: line-through; }
+
+td {
+  padding: 0.45rem 0.8rem;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+td.base-col {
+  text-align: left;
+  font-weight: 600;
+  color: var(--ink-dim);
+  border-right: 1px solid var(--border);
+  background: var(--panel);
+}
+
+td.rhs-col {
+  border-left: 2px solid var(--border);
+  font-weight: 700;
+}
+
+td.ratio-col {
+  border-left: 1px solid var(--border);
+  color: var(--gold);
+  font-weight: 600;
+}
+
+tr.entering-row td { background: var(--entering-bg); }
+tr.leaving-row td  { background: var(--leaving-bg); }
+
+td.pivot-cell {
+  background: var(--pivot-bg) !important;
+  border: 2px solid var(--pivot-border) !important;
+  color: #8e4500;
+  font-weight: 700;
+  position: relative;
+}
+
+td.obj-td { color: var(--gold); font-weight: 600; }
+td.neg-td { color: var(--accent); }
+td.zero-td { color: var(--ink-light); }
+td.struck-td { color: #aaa; background: #f9f9f9 !important; }
+
+/* RATIO TABLE */
+.ratio-block {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.9rem 1.1rem;
+  margin: 0.8rem 0;
+  font-size: 0.82rem;
+}
+
+.ratio-block .rtitle {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  margin-bottom: 0.6rem;
+}
+
+.ratio-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+  font-family: 'Fira Code', monospace;
+  font-size: 0.82rem;
+}
+
+.ratio-row .rbase { color: var(--ink-dim); width: 30px; }
+.ratio-row .rcalc { color: var(--ink); }
+.ratio-row .rresult { color: var(--gold); font-weight: 700; }
+.ratio-row .rtag {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--accent3);
+  color: #fff;
+}
+.ratio-row .rtag-no {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.7rem;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--border);
+  color: var(--ink-dim);
+}
+
+/* REDUCED COSTS */
+.rc-block {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.9rem 1.1rem;
+  margin: 0.8rem 0;
+}
+
+.rc-block .rctitle {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  margin-bottom: 0.6rem;
+}
+
+.rc-row {
+  font-family: 'Fira Code', monospace;
+  font-size: 0.8rem;
+  margin-bottom: 0.3rem;
+  color: var(--ink);
+}
+
+.rc-row .rc-neg { color: var(--accent); font-weight: 700; }
+.rc-row .rc-pos { color: var(--accent3); }
+.rc-row .rc-zero { color: var(--ink-light); }
+
+/* SOLUTION FINAL */
+.sol-box {
+  background: var(--done-bg);
+  border: 2px solid var(--accent3);
+  border-radius: 10px;
+  padding: 1.3rem 1.6rem;
+  margin-top: 1rem;
+}
+
+.sol-box h3 {
+  font-family: 'Lora', serif;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--accent3);
+  margin-bottom: 0.9rem;
+}
+
+.sol-vars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  font-family: 'Fira Code', monospace;
+  font-size: 0.95rem;
+  margin-bottom: 0.6rem;
+}
+
+.sol-vars .sv { color: var(--ink); }
+.sol-vars .sv span { color: var(--accent3); font-weight: 700; }
+
+.sol-obj {
+  font-family: 'Fira Code', monospace;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--gold);
+  margin-top: 0.4rem;
+}
+
+/* DIVIDER */
+.section-div {
+  border: none;
+  border-top: 1px dashed var(--border);
+  margin: 1rem 0;
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <div class="header-tag">Optimización · Programación Lineal</div>
+  <h1>Método Simplex con Penalización M Grande</h1>
+  <p class="subtitle">Desarrollo completo, paso a paso, con explicación de cada decisión</p>
+</header>
+
+<!-- PROBLEMA -->
+<div class="problem-box">
+  <div>
+    <div class="plabel">Función objetivo</div>
+    <div class="math">
+      <span class="c-obj">Max Z = 5x₁ + 4x₂</span>
+    </div>
+  </div>
+  <div>
+    <div class="plabel">Restricciones</div>
+    <div class="math">
+      <span class="c-c1">6x₁ + 4x₂  ≤  24</span><br>
+      <span class="c-c2"> x₁ + 2x₂  ≥  6 </span><br>
+      <span class="c-nn">    x₁, x₂  ≥  0 </span>
+    </div>
+  </div>
+</div>
+
+<!-- BARRA DE PROGRESO -->
+<div class="progress-bar" id="progressBar"></div>
+
+<!-- NAV -->
+<div class="nav-bar">
+  <button class="btn" id="btnPrev" onclick="navigate(-1)" disabled>← Anterior</button>
+  <button class="btn primary" id="btnNext" onclick="navigate(1)">Siguiente →</button>
+  <button class="btn" onclick="goTo(0)" style="font-size:0.75rem">↺ Reiniciar</button>
+  <span class="step-counter" id="stepCounter"></span>
+</div>
+
+<!-- CONTENIDO -->
+<div id="content"></div>
+
+</div>
+
+<script>
+// ============================================================
+// PASOS DETALLADOS DEL MÉTODO SIMPLEX M GRANDE
+// ============================================================
+
+const STEPS = [
+
+// ----------------------------------------------------------
+// PASO 0: Convertir a forma estándar
+// ----------------------------------------------------------
+{
+  title: "Convertir a forma estándar",
+  shortTitle: "Forma estándar",
+  render() {
+    return `
+      <div class="explain">
+        Antes de aplicar Simplex necesitamos que <strong>todas las restricciones sean igualdades</strong>
+        y que tengamos una <strong>solución básica inicial obvia</strong> (una base visible desde la cual arrancar).
+        Para eso introducimos tres tipos de variables auxiliares.
+      </div>
+
+      <div class="callout">
+        <span class="callout-title">Regla general</span>
+        Restricción <strong>≤</strong> → agregar una <em>variable de holgura</em> s (coeficiente +1)<br>
+        Restricción <strong>≥</strong> → agregar una <em>variable de exceso</em> s (coeficiente −1) <strong>y</strong> una <em>variable artificial</em> a (coeficiente +1)<br>
+        Restricción <strong>=</strong> → solo agregar una variable artificial a
+      </div>
+
+      <div class="explain">
+        Aplicando al problema:
+      </div>
+
+      <div style="font-family:'Fira Code',monospace;font-size:0.88rem;line-height:2.2;background:var(--panel);padding:1rem 1.3rem;border-radius:8px;border:1px solid var(--border)">
+        Restricción 1 (≤):&nbsp; <span style="color:var(--accent2)">6x₁ + 4x₂ <strong>+ s₁</strong> = 24</span><br>
+        Restricción 2 (≥):&nbsp; <span style="color:var(--accent)"> x₁ + 2x₂ <strong>− s₂ + a₁</strong> = 6</span><br>
+        <span style="color:var(--ink-dim);font-size:0.78rem">s₁ ≥ 0 (holgura) · s₂ ≥ 0 (exceso) · a₁ ≥ 0 (artificial)</span>
+      </div>
+
+      <div class="callout warning" style="margin-top:1rem">
+        <span class="callout-title">¿Por qué se necesita a₁?</span>
+        Con solo <em>−s₂</em>, la solución inicial (x₁=x₂=0, s₂=0) daría <strong>−s₂ = 6</strong>, es decir s₂ = −6.
+        Eso viola la condición s₂ ≥ 0 y no es una solución básica factible válida.<br>
+        La variable artificial <strong>a₁ = 6</strong> nos da un punto de partida factible, pero debemos
+        <em>forzar que salga de la base</em> antes de terminar.
+      </div>
+    `;
+  }
+},
+
+// ----------------------------------------------------------
+// PASO 1: Función objetivo modificada
+// ----------------------------------------------------------
+{
+  title: "Modificar la función objetivo",
+  shortTitle: "Objetivo con −M",
+  render() {
+    return `
+      <div class="explain">
+        La variable artificial <strong>a₁</strong> no tiene interpretación económica real.
+        Para garantizar que <em>salga de la base en cuanto sea posible</em>, le asignamos un costo
+        de penalización enorme: <strong>−M</strong> (en maximización).
+      </div>
+
+      <div class="callout danger">
+        <span class="callout-title">Lógica de la penalización</span>
+        Si a₁ permaneciera en la solución final con valor positivo,
+        el término <strong>−M · a₁</strong> haría que Z → −∞ (para M suficientemente grande).
+        El Simplex, al maximizar, lo evitará a toda costa.
+      </div>
+
+      <div style="font-family:'Fira Code',monospace;font-size:0.9rem;line-height:2.2;background:var(--panel);padding:1rem 1.3rem;border-radius:8px;border:1px solid var(--border);margin:1rem 0">
+        <span style="color:var(--gold)">Max Z = 5x₁ + 4x₂ + 0·s₁ + 0·s₂ <strong style="color:var(--accent)">− M·a₁</strong></span>
+      </div>
+
+      <div class="callout">
+        <span class="callout-title">¿Cuánto vale M?</span>
+        M es un número positivo <em>suficientemente grande</em> para que la penalización domine cualquier
+        ganancia real. En la práctica, para análisis manual se deja como símbolo M y se razona algebraicamente.
+        Para computación se asigna un valor numérico grande (p.ej., M = 10 000).
+      </div>
+    `;
+  }
+},
+
+// ----------------------------------------------------------
+// PASO 2: Tabla inicial SIN ajustar
+// ----------------------------------------------------------
+{
+  title: "Construir la tabla inicial",
+  shortTitle: "Tabla inicial",
+  render() {
+    return `
+      <div class="explain">
+        Con las variables identificadas, armamos la tabla Simplex.
+        La <strong>base inicial</strong> son las variables con columna identidad obvia:
+        <strong>s₁</strong> (de la restricción 1) y <strong>a₁</strong> (de la restricción 2).
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead><tr>
+            <th>Base</th><th>x₁</th><th>x₂</th><th>s₁</th><th>s₂</th><th>a₁</th><th style="border-left:2px solid #555">b</th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <td class="base-col">s₁</td>
+              <td>6</td><td>4</td><td>1</td><td>0</td><td>0</td>
+              <td class="rhs-col">24</td>
+            </tr>
+            <tr>
+              <td class="base-col">a₁</td>
+              <td>1</td><td>2</td><td>0</td><td class="neg-td">−1</td><td>1</td>
+              <td class="rhs-col">6</td>
+            </tr>
+            <tr>
+              <td class="base-col" style="color:var(--gold)">−Z</td>
+              <td class="neg-td">−5</td><td class="neg-td">−4</td>
+              <td class="zero-td">0</td><td class="zero-td">0</td>
+              <td class="obj-td">−M</td>
+              <td class="rhs-col obj-td">0</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warning">
+        <span class="callout-title">⚠ Problema: la fila Z no está en forma canónica</span>
+        La variable <strong>a₁</strong> está en la base, pero su columna en la fila −Z tiene coeficiente <strong>−M ≠ 0</strong>.
+        Para leer correctamente los costos reducidos, <strong>toda variable básica debe tener coeficiente 0 en la fila Z</strong>.
+        Debemos eliminar a₁ de la fila Z usando la fila de a₁ como referencia.
+      </div>
+    `;
+  }
+},
+
+// ----------------------------------------------------------
+// PASO 3: Ajustar fila Z
+// ----------------------------------------------------------
+{
+  title: "Ajustar la fila Z (eliminar a₁ de la fila objetivo)",
+  shortTitle: "Ajuste fila Z",
+  render() {
+    return `
+      <div class="explain">
+        Debemos hacer que el coeficiente de <strong>a₁</strong> en la fila −Z sea <strong>0</strong>.
+        Usamos la operación de fila elemental estándar:
+      </div>
+
+      <div style="font-family:'Fira Code',monospace;font-size:0.85rem;line-height:2;background:var(--panel);padding:1rem 1.3rem;border-radius:8px;border:1px solid var(--border);margin:0.8rem 0">
+        Fila Z actual: [−5, −4, 0, 0, <span style="color:var(--accent)">−M</span>, 0]<br>
+        Fila a₁:       [  1,  2, 0, −1, <span style="color:var(--accent)"> 1</span>, 6]<br>
+        <hr style="border:none;border-top:1px dashed var(--border);margin:0.4rem 0">
+        Nueva fila Z = Fila Z + <span style="color:var(--gold)">M</span> × Fila a₁:<br>
+        [−5+M·1, −4+M·2, 0+M·0, 0+M·(−1), −M+M·1, 0+M·6]<br>
+        = [<span style="color:var(--accent)">(M−5)</span>, <span style="color:var(--accent)">(2M−4)</span>, 0, <span style="color:var(--accent)">−M</span>, 0, <span style="color:var(--gold)">6M</span>]
+      </div>
+
+      <div class="callout">
+        <span class="callout-title">Tabla inicial ajustada (lista para iterar)</span>
+        Ahora sí: la columna de a₁ tiene 0 en la fila Z. Los costos reducidos son legibles.
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead><tr>
+            <th>Base</th><th>x₁</th><th>x₂</th><th>s₁</th><th>s₂</th><th>a₁</th><th style="border-left:2px solid #555">b</th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <td class="base-col">s₁</td>
+              <td>6</td><td>4</td><td>1</td><td>0</td><td>0</td>
+              <td class="rhs-col">24</td>
+            </tr>
+            <tr>
+              <td class="base-col">a₁</td>
+              <td>1</td><td>2</td><td>0</td><td class="neg-td">−1</td><td>1</td>
+              <td class="rhs-col">6</td>
+            </tr>
+            <tr>
+              <td class="base-col" style="color:var(--gold)">−Z</td>
+              <td class="neg-td">(M−5)</td>
+              <td class="neg-td">(2M−4)</td>
+              <td class="zero-td">0</td>
+              <td class="neg-td">−M</td>
+              <td class="zero-td">0</td>
+              <td class="rhs-col obj-td">6M</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warning">
+        <span class="callout-title">¿Por qué (M−5) y (2M−4) son negativos?</span>
+        Como M es un número enorme (mayor que cualquier coeficiente del problema),
+        <strong>M−5 &gt; 0 y 2M−4 &gt; 0</strong>. Entonces en la fila −Z ambos son positivos,
+        lo que en la convención de la fila −Z (negada) indica que sus costos reducidos <em>son negativos</em>
+        → ambas variables son candidatas a entrar.
+      </div>
+    `;
+  }
+},
+
+// ----------------------------------------------------------
+// PASO 4: Elegir variable entrante (iter 1)
+// ----------------------------------------------------------
+{
+  title: "Iteración 1 — Elegir variable entrante",
+  shortTitle: "Iter 1: entrante",
+  render() {
+    return `
+      <div class="explain">
+        <strong>Criterio de entrada</strong> (maximización): elegir la no-básica con el
+        <em>costo reducido más negativo</em> — es decir, la que más incrementa Z por unidad.
+        En la fila −Z buscamos el valor más positivo (porque trabajamos con −Z).
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead><tr>
+            <th>Base</th>
+            <th class="entering-th">x₁ ←?</th>
+            <th class="entering-th">x₂ ←?</th>
+            <th>s₁</th><th>s₂</th><th>a₁</th>
+            <th style="border-left:2px solid #555">b</th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <td class="base-col">s₁</td><td>6</td><td>4</td><td>1</td><td>0</td><td>0</td>
+              <td class="rhs-col">24</td>
+            </tr>
+            <tr>
+              <td class="base-col">a₁</td><td>1</td><td>2</td><td>0</td><td class="neg-td">−1</td><td>1</td>
+              <td class="rhs-col">6</td>
+            </tr>
+            <tr>
+              <td class="base-col" style="color:var(--gold)">−Z</td>
+              <td class="obj-td" style="font-weight:700">(M−5)</td>
+              <td class="obj-td" style="color:var(--accent);font-weight:700">(2M−4) ★</td>
+              <td class="zero-td">0</td>
+              <td class="neg-td">−M</td>
+              <td class="zero-td">0</td>
+              <td class="rhs-col obj-td">6M</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="rc-block">
+        <div class="rctitle">Comparación de costos reducidos (en −Z)</div>
+        <div class="rc-row">x₁: coef = (M−5) &nbsp;→ positivo para M &gt; 5</div>
+        <div class="rc-row">x₂: coef = <span class="rc-neg">(2M−4)</span> &nbsp;→ mayor que (M−5) ya que 2M−4 − (M−5) = M+1 &gt; 0</div>
+        <div class="rc-row">s₂: coef = −M &nbsp;→ <span class="rc-pos">negativo</span> (no candidata)</div>
+      </div>
+
+      <div class="callout success">
+        <span class="callout-title">Variable entrante: x₂</span>
+        (2M−4) es el mayor coeficiente positivo en la fila −Z. La columna de <strong>x₂</strong> es la columna pivote.
+      </div>
+    `;
+  }
+},
+
+// ----------------------------------------------------------
+// PASO 5: Elegir variable saliente (ratio test iter 1)
+// ----------------------------------------------------------
+{
+  title: "Iteración 1 — Elegir variable saliente (prueba del cociente)",
+  shortTitle: "Iter 1: saliente",
+  render() {
+    return `
+      <div class="explain">
+        Sabemos que <strong>x₂</strong> entra. Ahora debemos decidir <em>qué variable sale</em> de la base.
+        La regla es: dividir cada elemento del lado derecho (b) entre el coeficiente correspondiente
+        en la columna de x₂, <strong>solo para filas con coeficiente positivo</strong>.
+        Sale la fila con el <em>cociente menor</em> (esto evita que alguna variable básica se vuelva negativa).
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead><tr>
+            <th>Base</th><th>x₁</th>
+            <th class="entering-th">x₂ (columna pivote)</th>
+            <th>s₁</th><th>s₂</th><th>a₁</th>
+            <th style="border-left:2px solid #555">b</th>
+            <th style="border-left:1px solid #555;background:#7d6b00;color:#fff">b / col(x₂)</th>
+          </tr></thead>
+          <tbody>
+            <tr class="leaving-row">
+              <td class="base-col">a₁ ← sale</td>
+              <td>1</td><td class="pivot-cell">2</td><td>0</td><td class="neg-td">−1</td><td>1</td>
+              <td class="rhs-col">6</td>
+              <td class="ratio-col">6 / 2 = <strong>3 ★</strong></td>
+            </tr>
+            <tr>
+              <td class="base-col">s₁</td>
+              <td>6</td><td>4</td><td>1</td><td>0</td><td>0</td>
+              <td class="rhs-col">24</td>
+              <td class="ratio-col">24 / 4 = 6</td>
+            </tr>
+            <tr>
+              <td class="base-col" style="color:var(--gold)">−Z</td>
+              <td class="obj-td">(M−5)</td><td class="obj-td">(2M−4)</td>
+              <td class="zero-td">0</td><td class="neg-td">−M</td><td class="zero-td">0</td>
+              <td class="rhs-col obj-td">6M</td>
+              <td class="ratio-col" style="color:var(--ink-light)">— (fila Z no aplica)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="ratio-block">
+        <div class="rtitle">Cálculo detallado de cocientes</div>
+        <div class="ratio-row">
+          <span class="rbase">a₁:</span>
+          <span class="rcalc">b=6 &nbsp;/ coef(x₂)=2 &nbsp;=</span>
+          <span class="rresult">3</span>
+          <span class="rtag">mínimo → sale</span>
+        </div>
+        <div class="ratio-row">
+          <span class="rbase">s₁:</span>
+          <span class="rcalc">b=24 / coef(x₂)=4 &nbsp;=</span>
+          <span class="rresult">6</span>
+          <span class="rtag-no">mayor</span>
+        </div>
+      </div>
+
+      <div class="callout success">
+        <span class="callout-title">Variable saliente: a₁ · Pivote: elemento (a₁, x₂) = 2</span>
+        La primera variable artificial <strong>sale de la base</strong> en la primera iteración.
+        Esto era de esperar: la penalización −M hizo que x₂ fuera la entrante más atractiva, y el ratio mínimo apuntó a a₁.
+      </div>
+    `;
+  }
+},
+
+// ----------------------------------------------------------
+// PASO 6: Operación de pivoteo y tabla iter 1
+// ----------------------------------------------------------
+{
+  title: "Iteración 1 — Operación de pivoteo",
+  shortTitle: "Iter 1: pivoteo",
+  render() {
+    return `
+      <div class="explain">
+        El elemento pivote es el <strong>2</strong> (fila a₁, columna x₂).
+        Para convertir la columna x₂ en columna identidad con 1 en la fila pivote:
+      </div>
+
+      <div style="font-family:'Fira Code',monospace;font-size:0.82rem;line-height:2.1;background:var(--panel);padding:1rem 1.3rem;border-radius:8px;border:1px solid var(--border);margin:0.8rem 0">
+        <span style="color:var(--accent2)">Nueva fila x₂ = Fila a₁ ÷ 2:</span><br>
+        &nbsp;&nbsp;[1/2, <strong>1</strong>, 0, −1/2, 1/2, 3]<br><br>
+        <span style="color:var(--accent2)">Nueva fila s₁ = Fila s₁ − 4 × Nueva fila x₂:</span><br>
+        &nbsp;&nbsp;[6−4·(1/2), 4−4·1, 1−4·0, 0−4·(−1/2), 0−4·(1/2), 24−4·3]<br>
+        &nbsp;&nbsp;= [4, 0, 1, 2, −2, 12]<br><br>
+        <span style="color:var(--accent2)">Nueva fila −Z = Fila −Z − (2M−4) × Nueva fila x₂:</span><br>
+        &nbsp;&nbsp;[(M−5)−(2M−4)·(1/2), 0, 0, −M−(2M−4)·(−1/2), 0−(2M−4)·(1/2), 6M−(2M−4)·3]<br>
+        &nbsp;&nbsp;= [3−M, 0, 0, −2, 2−M, 12]<br>
+        &nbsp;&nbsp;<span style="color:var(--ink-dim);font-size:0.78rem">(simplificando: M−5 − M + 2 = −3, −M + M − 2 = −2, 6M − 6M + 12 = 12)</span>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead><tr>
+            <th>Base</th><th>x₁</th><th>x₂</th><th>s₁</th><th>s₂</th><th>a₁</th>
+            <th style="border-left:2px solid #555">b</th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <td class="base-col">s₁</td>
+              <td>4</td><td class="zero-td">0</td><td>1</td><td>2</td><td class="neg-td">−2</td>
+              <td class="rhs-col">12</td>
+            </tr>
+            <tr>
+              <td class="base-col">x₂</td>
+              <td>½</td><td>1</td><td class="zero-td">0</td><td class="neg-td">−½</td><td>½</td>
+              <td class="rhs-col">3</td>
+            </tr>
+            <tr>
+              <td class="base-col" style="color:var(--gold)">−Z</td>
+              <td class="neg-td">(3−M)</td>
+              <td class="zero-td">0</td>
+              <td class="zero-td">0</td>
+              <td class="neg-td">−2</td>
+              <td class="obj-td">(2−M)</td>
+              <td class="rhs-col obj-td">12</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout success">
+        <span class="callout-title">Resultado parcial tras iteración 1</span>
+        Base actual: {s₁, x₂}. &nbsp;Valor actual: Z = 12 (con x₂=3, x₁=0).
+      </div>
+    `;
+  }
+},
+
+// ----------------------------------------------------------
+// PASO 7: ¿Por qué ignorar la columna a₁ ahora?
+// ----------------------------------------------------------
+{
+  title: "¿Por qué ya no se considera la columna de a₁?",
+  shortTitle: "Columna a₁ ignorada",
+  render() {
+    return `
+      <div class="explain">
+        Esta es una de las preguntas más frecuentes en clase.
+        La tabla todavía <em>muestra</em> la columna de a₁, pero <strong>podemos y debemos ignorarla</strong>
+        para las decisiones futuras. Aquí está la razón completa:
+      </div>
+
+      <div class="callout danger">
+        <span class="callout-title">Razón 1 — Restricción de no-negatividad</span>
+        Las variables artificiales se introdujeron <em>solo para dar un punto de partida</em>.
+        Una vez que a₁ salió de la base, su valor es 0.
+        Si la permitiéramos reentrar, obtendríamos una "solución" donde a₁ &gt; 0,
+        lo que <strong>viola el problema original</strong> (a₁ no existe en él).
+      </div>
+
+      <div class="callout danger">
+        <span class="callout-title">Razón 2 — La penalización lo impide de todos modos</span>
+        El coeficiente de a₁ en la fila −Z es <strong>(2−M)</strong>.
+        Para M grande, 2−M &lt; 0 → en términos de costo reducido, reintroducir a₁
+        reduciría Z enormemente. El Simplex nunca la elegiría como entrante.
+      </div>
+
+      <div class="callout">
+        <span class="callout-title">Práctica: eliminar la columna</span>
+        Una vez que una variable artificial sale de la base, se puede <strong>tachar o eliminar su columna</strong>
+        de la tabla. Así la tabla queda más limpia y no hay riesgo de confusión.
+        La tabla resultante para la iteración 2 se ve así:
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead><tr>
+            <th>Base</th><th>x₁</th><th>x₂</th><th>s₁</th><th>s₂</th>
+            <th class="struck">a₁ (eliminada)</th>
+            <th style="border-left:2px solid #555">b</th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <td class="base-col">s₁</td>
+              <td>4</td><td class="zero-td">0</td><td>1</td><td>2</td>
+              <td class="struck-td">—</td>
+              <td class="rhs-col">12</td>
+            </tr>
+            <tr>
+              <td class="base-col">x₂</td>
+              <td>½</td><td>1</td><td class="zero-td">0</td><td class="neg-td">−½</td>
+              <td class="struck-td">—</td>
+              <td class="rhs-col">3</td>
+            </tr>
+            <tr>
+              <td class="base-col" style="color:var(--gold)">−Z</td>
+              <td class="neg-td">−3</td>
+              <td class="zero-td">0</td>
+              <td class="zero-td">0</td>
+              <td class="neg-td">−2</td>
+              <td class="struck-td">—</td>
+              <td class="rhs-col obj-td">12</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warning">
+        <span class="callout-title">Nota importante sobre los coeficientes en −Z</span>
+        Con a₁ fuera, los términos con M en la fila −Z desaparecen (valen ×0 al eliminar la columna).
+        El coeficiente de x₁ pasa a ser simplemente <strong>−3</strong> (no M−3): la penalización ya cumplió su función.
+      </div>
+    `;
+  }
+},
+
+// ----------------------------------------------------------
+// PASO 8: Elegir entrante y saliente iter 2
+// ----------------------------------------------------------
+{
+  title: "Iteración 2 — Elegir variable entrante y saliente",
+  shortTitle: "Iter 2: pivote",
+  render() {
+    return `
+      <div class="explain">
+        Tabla actual (sin columna a₁). Verificamos el criterio de optimalidad:
+        ¿hay algún coeficiente <em>negativo</em> en la fila −Z entre las no-básicas?
+      </div>
+
+      <div class="rc-block">
+        <div class="rctitle">Costos reducidos (fila −Z, convención maximización)</div>
+        <div class="rc-row">x₁: costo reducido = <span class="rc-neg">−3</span> &nbsp;&lt; 0 → candidata a entrar ★</div>
+        <div class="rc-row">s₂: costo reducido = <span class="rc-neg">−2</span> &nbsp;&lt; 0 → candidata a entrar</div>
+        <div class="rc-row">x₂, s₁: están en la base → no aplica</div>
+      </div>
+
+      <div class="callout success">
+        <span class="callout-title">Variable entrante: x₁ (costo reducido más negativo = −3)</span>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead><tr>
+            <th>Base</th>
+            <th class="entering-th">x₁ (entra)</th>
+            <th>x₂</th><th>s₁</th><th>s₂</th>
+            <th style="border-left:2px solid #555">b</th>
+            <th style="border-left:1px solid #555;background:#7d6b00;color:#fff">b / col(x₁)</th>
+          </tr></thead>
+          <tbody>
+            <tr class="leaving-row">
+              <td class="base-col">s₁ ← sale</td>
+              <td class="pivot-cell">4</td>
+              <td class="zero-td">0</td><td>1</td><td>2</td>
+              <td class="rhs-col">12</td>
+              <td class="ratio-col">12 / 4 = <strong>3 ★</strong></td>
+            </tr>
+            <tr>
+              <td class="base-col">x₂</td>
+              <td>½</td><td>1</td><td class="zero-td">0</td><td class="neg-td">−½</td>
+              <td class="rhs-col">3</td>
+              <td class="ratio-col">3 / ½ = 6</td>
+            </tr>
+            <tr>
+              <td class="base-col" style="color:var(--gold)">−Z</td>
+              <td class="neg-td">−3</td>
+              <td class="zero-td">0</td><td class="zero-td">0</td><td class="neg-td">−2</td>
+              <td class="rhs-col obj-td">12</td>
+              <td class="ratio-col" style="color:var(--ink-light)">—</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="ratio-block">
+        <div class="rtitle">Prueba del cociente mínimo</div>
+        <div class="ratio-row">
+          <span class="rbase">s₁:</span>
+          <span class="rcalc">12 / 4 =</span>
+          <span class="rresult">3</span>
+          <span class="rtag">mínimo → sale</span>
+        </div>
+        <div class="ratio-row">
+          <span class="rbase">x₂:</span>
+          <span class="rcalc">3 / ½ =</span>
+          <span class="rresult">6</span>
+          <span class="rtag-no">mayor</span>
+        </div>
+      </div>
+
+      <div class="callout success">
+        <span class="callout-title">Sale s₁ · Pivote: elemento (s₁, x₁) = 4</span>
+      </div>
+    `;
+  }
+},
+
+// ----------------------------------------------------------
+// PASO 9: Pivoteo iter 2 → tabla iteración 2
+// ----------------------------------------------------------
+{
+  title: "Iteración 2 — Pivoteo y nueva tabla",
+  shortTitle: "Iter 2: tabla",
+  render() {
+    return `
+      <div class="explain">
+        Pivote = 4 (fila s₁, columna x₁). Operaciones de fila:
+      </div>
+
+      <div style="font-family:'Fira Code',monospace;font-size:0.82rem;line-height:2.1;background:var(--panel);padding:1rem 1.3rem;border-radius:8px;border:1px solid var(--border);margin:0.8rem 0">
+        <span style="color:var(--accent2)">Nueva fila x₁ = Fila s₁ ÷ 4:</span><br>
+        &nbsp;&nbsp;[1, 0, 1/4, 1/2, 3]<br><br>
+        <span style="color:var(--accent2)">Nueva fila x₂ = Fila x₂ − (1/2) × Nueva fila x₁:</span><br>
+        &nbsp;&nbsp;[0, 1, −1/8, −3/4, 3/2]<br><br>
+        <span style="color:var(--accent2)">Nueva fila −Z = Fila −Z + 3 × Nueva fila x₁:</span><br>
+        &nbsp;&nbsp;[−3, 0, 0, −2] + [3, 0, 3/4, 3/2] = [0, 0, 3/4, −1/2, 21]
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead><tr>
+            <th>Base</th><th>x₁</th><th>x₂</th><th>s₁</th><th>s₂</th>
+            <th style="border-left:2px solid #555">b</th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <td class="base-col">x₁</td>
+              <td>1</td><td class="zero-td">0</td><td>¼</td><td>½</td>
+              <td class="rhs-col"><strong>3</strong></td>
+            </tr>
+            <tr>
+              <td class="base-col">x₂</td>
+              <td class="zero-td">0</td><td>1</td><td class="neg-td">−⅛</td><td class="neg-td">−¾</td>
+              <td class="rhs-col"><strong>3/2</strong></td>
+            </tr>
+            <tr>
+              <td class="base-col" style="color:var(--gold)">−Z</td>
+              <td class="zero-td">0</td><td class="zero-td">0</td>
+              <td class="obj-td">¾</td><td class="neg-td">−½</td>
+              <td class="rhs-col obj-td"><strong>21</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warning">
+        <span class="callout-title">Criterio de optimalidad AÚN NO CUMPLIDO</span>
+        En la fila −Z, la variable no-básica <strong>s₂</strong> tiene un coeficiente de <strong>−½</strong>.
+        Recordatorio matemático constante: al sumar -2 + 1.5, el resultado es -0.5, no positivo.
+        <strong>La solución Z=21 NO ES ÓPTIMA.</strong> Debemos hacer una iteración adicional.
+      </div>
+    `;
+  }
+},
+
+// ----------------------------------------------------------
+// PASO 10: Iteración 3 — Entrante y Saliente
+// ----------------------------------------------------------
+{
+  title: "Iteración 3 — Entrante y Saliente",
+  shortTitle: "Iter 3: pivoteo",
+  render() {
+    return `
+      <div class="explain">
+        Variable entrante es <strong>s₂</strong> (costo reducido más negativo = −½).
+        Buscamos la variable saliente dividiendo el lado derecho (b) entre los coeficientes positivos de s₂.
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead><tr>
+            <th>Base</th>
+            <th>x₁</th><th>x₂</th><th>s₁</th><th class="entering-th">s₂ (entra)</th>
+            <th style="border-left:2px solid #555">b</th>
+            <th style="border-left:1px solid #555;background:#7d6b00;color:#fff">b / col(s₂)</th>
+          </tr></thead>
+          <tbody>
+            <tr class="leaving-row">
+              <td class="base-col">x₁ ← sale</td>
+              <td>1</td><td class="zero-td">0</td><td>¼</td><td class="pivot-cell">½</td>
+              <td class="rhs-col">3</td>
+              <td class="ratio-col">3 / ½ = <strong>6 ★</strong></td>
+            </tr>
+            <tr>
+              <td class="base-col">x₂</td>
+              <td class="zero-td">0</td><td>1</td><td class="neg-td">−⅛</td><td class="neg-td">−¾</td>
+              <td class="rhs-col">3/2</td>
+              <td class="ratio-col">− (negativo)</td>
+            </tr>
+            <tr>
+              <td class="base-col" style="color:var(--gold)">−Z</td>
+              <td class="zero-td">0</td><td class="zero-td">0</td><td class="obj-td">¾</td><td class="neg-td">−½</td>
+              <td class="rhs-col obj-td">21</td>
+              <td class="ratio-col" style="color:var(--ink-light)">—</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="ratio-block">
+        <div class="rtitle">Prueba del cociente mínimo</div>
+        <div class="ratio-row">
+          <span class="rbase">x₁:</span>
+          <span class="rcalc">3 / ½ =</span>
+          <span class="rresult">6</span>
+          <span class="rtag">mínimo → sale</span>
+        </div>
+        <div class="ratio-row">
+          <span class="rbase">x₂:</span>
+          <span class="rcalc">(−) =</span>
+          <span class="rresult">Ignorar</span>
+          <span class="rtag-no">negativo</span>
+        </div>
+      </div>
+
+      <div class="callout success">
+        <span class="callout-title">Sale x₁ · Pivote: elemento (x₁, s₂) = ½</span>
+      </div>
+    `;
+  }
+},
+
+// ----------------------------------------------------------
+// PASO 11: Iteración 3 — Pivoteo y solución óptima
+// ----------------------------------------------------------
+{
+  title: "Iteración 3 — Tabla final y solución óptima",
+  shortTitle: "Óptimo real",
+  render() {
+    return `
+      <div class="explain">
+        Pivote = ½ (fila x₁, columna s₂). Operaciones de fila:
+      </div>
+
+      <div style="font-family:'Fira Code',monospace;font-size:0.82rem;line-height:2.1;background:var(--panel);padding:1rem 1.3rem;border-radius:8px;border:1px solid var(--border);margin:0.8rem 0">
+        <span style="color:var(--accent2)">Nueva fila s₂ = Fila x₁ ÷ (1/2):</span><br>
+        &nbsp;&nbsp;[2, 0, 1/2, 1, 6]<br><br>
+        <span style="color:var(--accent2)">Nueva fila x₂ = Fila x₂ − (−3/4) × Nueva fila s₂:</span><br>
+        &nbsp;&nbsp;[0, 1, −1/8, −3/4, 3/2] + [3/2, 0, 3/8, 3/4, 18/4] = [3/2, 1, 1/4, 0, 6]<br><br>
+        <span style="color:var(--accent2)">Nueva fila −Z = Fila −Z + (1/2) × Nueva fila s₂:</span><br>
+        &nbsp;&nbsp;[0, 0, 3/4, −1/2] + [1, 0, 1/4, 1/2] = [1, 0, 1, 0, 24]
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead><tr>
+            <th>Base</th><th>x₁</th><th>x₂</th><th>s₁</th><th>s₂</th>
+            <th style="border-left:2px solid #555">b</th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <td class="base-col">s₂</td>
+              <td>2</td><td class="zero-td">0</td><td>½</td><td>1</td>
+              <td class="rhs-col"><strong>6</strong></td>
+            </tr>
+            <tr>
+              <td class="base-col">x₂</td>
+              <td>1.5</td><td>1</td><td>¼</td><td class="zero-td">0</td>
+              <td class="rhs-col"><strong>6</strong></td>
+            </tr>
+            <tr>
+              <td class="base-col" style="color:var(--gold)">−Z</td>
+              <td class="obj-td">1</td><td class="zero-td">0</td>
+              <td class="obj-td">1</td><td class="zero-td">0</td>
+              <td class="rhs-col obj-td"><strong>24</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout success">
+        <span class="callout-title">Criterio de optimalidad cumplido</span>
+        Todos los coeficientes en la fila −Z de variables no-básicas son <strong>≥ 0</strong>
+        (x₁: 1 &gt; 0 y s₁: 1 &gt; 0). No hay variable candidata a entrar. 
+        <strong>La solución actual SÍ es verdaderamente óptima.</strong>
+      </div>
+
+      <div class="sol-box">
+        <h3>✓ Solución Óptima Real</h3>
+        <div class="sol-vars">
+          <div class="sv">x₁ = <span>0</span></div>
+          <div class="sv">x₂ = <span>6</span></div>
+          <div class="sv">s₁ = <span>0</span></div>
+          <div class="sv">s₂ = <span>6</span></div>
+        </div>
+        <div class="sol-obj">Z* = 5(0) + 4(6) = 0 + 24 = <strong>24</strong></div>
+      </div>
+    `;
+  }
+},
+
+// ----------------------------------------------------------
+// PASO 12: Interpretación final
+// ----------------------------------------------------------
+{
+  title: "Interpretación y resumen del método",
+  shortTitle: "Resumen",
+  render() {
+    return `
+      <div class="explain">
+        Recapitulemos el papel de cada componente del método M grande:
+      </div>
+
+      <div class="callout" style="margin-bottom:0.8rem">
+        <span class="callout-title">Papel de la variable artificial a₁</span>
+        Dio una <strong>solución básica inicial factible</strong> para la restricción ≥
+        (a₁ = 6 en la tabla inicial). Sin ella, no habría punto de partida válido para el Simplex.
+        Nunca representó una solución real del problema.
+      </div>
+
+      <div class="callout warning" style="margin-bottom:0.8rem">
+        <span class="callout-title">Papel de la penalización −M</span>
+        Garantizó que a₁ fuera <strong>expulsada en la primera iteración</strong>.
+        Sin la penalización, el Simplex podría haberse quedado con a₁ en la base,
+        entregando una "solución" con a₁ &gt; 0 que viola el problema original.
+      </div>
+
+      <div class="callout danger" style="margin-bottom:0.8rem">
+        <span class="callout-title">¿Qué significa si a₁ no sale al final?</span>
+        Si al terminar (todos los costos reducidos ≥ 0) aún hay alguna artificial con valor &gt; 0,
+        el problema es <strong>infactible</strong>: la región factible es vacía.
+      </div>
+
+      <div class="callout success">
+        <span class="callout-title">Flujo general del método M grande</span>
+        1. Convertir a forma estándar (holguras, excesos, artificiales)<br>
+        2. Penalizar artificiales con −M en la FO<br>
+        3. Ajustar fila Z (eliminar artificiales de la FO usando sus filas)<br>
+        4. Iterar Simplex normal<br>
+        5. Cada vez que una artificial sale → tachar su columna<br>
+        6. Al terminar: si todas las artificiales = 0 → solución óptima real; si alguna &gt; 0 → infactible
+      </div>
+
+      <hr class="section-div">
+
+      <div class="sol-box">
+        <h3>Solución final verificada</h3>
+        <div class="sol-vars">
+          <div class="sv">x₁ = <span>0</span></div>
+          <div class="sv">x₂ = <span>6</span></div>
+        </div>
+        <div class="sol-obj">Z* = 24</div>
+        <div style="margin-top:0.8rem;font-size:0.82rem;color:var(--accent3)">
+          Verificación: &nbsp;6(0)+4(6)=0+24=24 ✓ &nbsp;|&nbsp; 0+2(6)=0+12=12 ≥ 6 ✓
+        </div>
+      </div>
+    `;
+  }
+}
+
+]; // fin STEPS
+
+// ============================================================
+// MOTOR DE RENDER
+// ============================================================
+
+let current = 0;
+
+function render() {
+  // Progress bar
+  const pb = document.getElementById('progressBar');
+  pb.innerHTML = STEPS.map((s, i) => {
+    let cls = i < current ? 'done' : i === current ? 'active' : '';
+    const label = i === current ? `${i+1}. ${s.shortTitle}` : `${i+1}`;
+    return `<div class="prog-step ${cls}" title="${s.shortTitle}" onclick="goTo(${i})">${label}</div>`;
+  }).join('');
+
+  // Content
+  const content = document.getElementById('content');
+  content.innerHTML = '';
+
+  for (let i = 0; i <= current; i++) {
+    const s = STEPS[i];
+    const isCurrent = i === current;
+    const numClass = i < current ? 'done-num' : isCurrent ? 'active-num' : 'future-num';
+    const cardClass = i < current ? 'done-card' : isCurrent ? 'active-card' : '';
+
+    const div = document.createElement('div');
+    div.className = `step-card ${cardClass}`;
+    div.innerHTML = `
+      <div class="step-card-header">
+        <div class="step-num ${numClass}">${i < current ? '✓' : i+1}</div>
+        <div class="step-card-title">${s.title}</div>
+      </div>
+      <div class="step-card-body">${s.render()}</div>
+    `;
+    content.appendChild(div);
+  }
+
+  // Scroll to latest
+  if (current > 0) {
+    const cards = document.querySelectorAll('.step-card');
+    cards[cards.length - 1].scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // Nav
+  document.getElementById('btnPrev').disabled = current === 0;
+  document.getElementById('btnNext').disabled = current === STEPS.length - 1;
+  document.getElementById('stepCounter').textContent = `Paso ${current + 1} de ${STEPS.length}`;
+
+  const btnNext = document.getElementById('btnNext');
+  btnNext.textContent = current === STEPS.length - 1 ? '✓ Completado' : 'Siguiente →';
+}
+
+function navigate(dir) {
+  current = Math.max(0, Math.min(STEPS.length - 1, current + dir));
+  render();
+  if (dir > 0) window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+}
+
+function goTo(n) {
+  current = n;
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+render();
+</script>
+</body>
+</html>
