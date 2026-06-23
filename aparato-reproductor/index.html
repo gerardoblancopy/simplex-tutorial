@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aparato Reproductor Humano — App de Estudio</title>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f7f5f0;
+  --surface: #ffffff;
+  --panel: #f0ede6;
+  --border: #ddd8cc;
+  --ink: #1a1714;
+  --ink-dim: #7a7265;
+  --ink-light: #b0a898;
+  --accent: #c0392b;
+  --accent2: #2471a3;
+  --accent3: #1e8449;
+  --accent4: #8e44ad;
+  --gold: #b7770d;
+  --fem: #b0397a;
+  --fem-bg: #faecf3;
+  --masc: #2471a3;
+  --masc-bg: #e9f1f8;
+  --ok-bg: #eaf6ee;
+  --ok-border: #1e8449;
+  --bad-bg: #fdecea;
+  --bad-border: #c0392b;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  padding: 2rem 1rem 4rem;
+  -webkit-font-smoothing: antialiased;
+}
+
+.container { max-width: 880px; margin: 0 auto; }
+
+/* HEADER */
+header {
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 1.2rem;
+  margin-bottom: 1.5rem;
+}
+.header-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.4rem;
+}
+h1 {
+  font-family: 'Lora', serif;
+  font-size: 1.9rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.subtitle {
+  color: var(--ink-dim);
+  font-size: 0.95rem;
+  margin-top: 0.5rem;
+  font-style: italic;
+  font-family: 'Lora', serif;
+}
+
+/* TABS */
+nav.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1.8rem;
+}
+nav.tabs button {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-dim);
+  border-radius: 100px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+nav.tabs button:hover { border-color: var(--ink-light); color: var(--ink); }
+nav.tabs button.active {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+
+.view { display: none; }
+.view.active { display: block; animation: fade 0.25s ease; }
+@keyframes fade { from { opacity: 0; transform: translateY(4px);} to {opacity:1; transform:none;} }
+
+/* SECTION HEADINGS */
+h2 {
+  font-family: 'Lora', serif;
+  font-size: 1.3rem;
+  font-weight: 600;
+  margin: 1.6rem 0 0.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+h2 .pill {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.55rem;
+  border-radius: 100px;
+}
+.pill.fem { background: var(--fem-bg); color: var(--fem); }
+.pill.masc { background: var(--masc-bg); color: var(--masc); }
+.lead { color: var(--ink-dim); font-size: 0.92rem; margin-bottom: 1rem; }
+
+/* STUDY TABLE / CARDS */
+.org {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--ink-light);
+  border-radius: 8px;
+  padding: 0.85rem 1.1rem;
+  margin-bottom: 0.65rem;
+}
+.org.fem { border-left-color: var(--fem); }
+.org.masc { border-left-color: var(--masc); }
+.org h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+.org p { font-size: 0.9rem; color: var(--ink-dim); line-height: 1.5; }
+.org .meta {
+  font-size: 0.72rem;
+  color: var(--ink-light);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-top: 0.35rem;
+}
+
+/* GLOSSARY */
+.gloss { display: grid; gap: 0.5rem; }
+.gloss-item {
+  background: var(--panel);
+  border-radius: 8px;
+  padding: 0.7rem 1rem;
+  font-size: 0.9rem;
+}
+.gloss-item b { color: var(--accent4); font-weight: 700; }
+
+/* FLASHCARDS */
+.fc-stage { perspective: 1200px; margin: 1.2rem 0 1rem; }
+.fc-card {
+  position: relative;
+  width: 100%;
+  min-height: 260px;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(.4,.2,.2,1);
+}
+.fc-card.flipped { transform: rotateY(180deg); }
+.fc-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  padding: 2rem 1.6rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.fc-front { background: var(--surface); }
+.fc-back { background: var(--ink); color: var(--bg); transform: rotateY(180deg); }
+.fc-kicker {
+  font-size: 0.65rem; font-weight: 700; letter-spacing: 0.16em;
+  text-transform: uppercase; margin-bottom: 0.8rem; opacity: 0.7;
+}
+.fc-front .fc-kicker { color: var(--accent); }
+.fc-term { font-family: 'Lora', serif; font-size: 1.7rem; font-weight: 600; }
+.fc-def { font-size: 1rem; line-height: 1.55; max-width: 30rem; }
+.fc-hint { font-size: 0.72rem; opacity: 0.6; margin-top: 1.2rem; font-style: italic; }
+.fc-controls { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; }
+.fc-controls .count { font-size: 0.85rem; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+.btn {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.85rem; font-weight: 600;
+  padding: 0.55rem 1.1rem;
+  border: 1px solid var(--ink);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 100px; cursor: pointer;
+  transition: all 0.15s;
+}
+.btn:hover { background: var(--ink); color: var(--bg); }
+.btn.primary { background: var(--ink); color: var(--bg); }
+.btn.primary:hover { opacity: 0.85; }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.fc-filter { display:flex; gap:0.4rem; margin-bottom: 0.3rem; }
+.fc-filter button {
+  font-size: 0.74rem; font-weight:600; padding: 0.35rem 0.7rem;
+  border:1px solid var(--border); background:var(--surface); color:var(--ink-dim);
+  border-radius:100px; cursor:pointer;
+}
+.fc-filter button.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+/* QUIZ */
+.quiz-q {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1.1rem 1.2rem;
+  margin-bottom: 0.9rem;
+}
+.quiz-q .qnum {
+  font-size: 0.68rem; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--accent); margin-bottom: 0.4rem;
+}
+.quiz-q .qtext { font-size: 0.98rem; font-weight: 500; margin-bottom: 0.8rem; line-height: 1.45; }
+.opt {
+  display: block; width: 100%; text-align: left;
+  font-family: 'DM Sans', sans-serif; font-size: 0.9rem;
+  padding: 0.6rem 0.9rem; margin-bottom: 0.45rem;
+  border: 1px solid var(--border); background: var(--bg);
+  border-radius: 8px; cursor: pointer; transition: all 0.12s;
+}
+.opt:hover { border-color: var(--ink-light); }
+.opt.selected { border-color: var(--ink); background: var(--panel); }
+.opt.correct { background: var(--ok-bg); border-color: var(--ok-border); color: #14622f; font-weight: 600; }
+.opt.wrong { background: var(--bad-bg); border-color: var(--bad-border); color: #962014; }
+.opt.disabled { pointer-events: none; }
+.fill-input {
+  font-family: 'DM Sans', sans-serif; font-size: 0.92rem;
+  padding: 0.5rem 0.8rem; border: 1px solid var(--border);
+  border-radius: 8px; width: 100%; max-width: 22rem; background: var(--bg);
+}
+.fill-input.correct { background: var(--ok-bg); border-color: var(--ok-border); }
+.fill-input.wrong { background: var(--bad-bg); border-color: var(--bad-border); }
+.fill-sol { font-size: 0.8rem; color: var(--accent3); margin-top: 0.35rem; font-weight:600; display:none; }
+.fill-sol.show { display:block; }
+.quiz-actions { display:flex; align-items:center; gap: 1rem; margin-top: 1rem; flex-wrap: wrap; }
+#score {
+  font-family: 'Lora', serif; font-size: 1.1rem; font-weight: 600;
+}
+
+/* WORD SEARCH */
+.ws-wrap { display: flex; flex-wrap: wrap; gap: 1.5rem; margin-top: 1rem; align-items: flex-start; }
+.ws-grid {
+  display: grid; gap: 2px;
+  background: var(--border); padding: 2px; border-radius: 8px;
+  user-select: none; touch-action: none;
+}
+.ws-cell {
+  width: 30px; height: 30px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--surface); font-family: 'Fira Code', monospace;
+  font-size: 0.85rem; cursor: pointer; border-radius: 3px;
+  transition: background 0.08s, color 0.08s;
+}
+.ws-cell.sel { background: var(--gold); color: #fff; }
+.ws-cell.found { background: #f6e3b8; color: var(--ink); font-weight: 600; }
+.ws-words { min-width: 160px; }
+.ws-words h4 { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); margin-bottom: 0.6rem; }
+.ws-words li {
+  list-style: none; font-size: 0.9rem; padding: 0.25rem 0;
+  font-weight: 500;
+}
+.ws-words li.done { text-decoration: line-through; color: var(--ink-light); }
+.ws-words li.done::before { content: "✓ "; color: var(--accent3); }
+
+@media (max-width: 560px) {
+  .ws-cell { width: 24px; height: 24px; font-size: 0.72rem; }
+  h1 { font-size: 1.5rem; }
+}
+
+footer { margin-top: 3rem; padding-top: 1.2rem; border-top: 1px solid var(--border);
+  font-size: 0.78rem; color: var(--ink-light); text-align: center; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="header-tag">Ciencias Naturales · Biología</div>
+    <h1>Aparato Reproductor Humano</h1>
+    <p class="subtitle">App de estudio: resumen, tarjetas, quiz y sopa de letras</p>
+  </header>
+
+  <nav class="tabs">
+    <button class="active" data-view="resumen">📖 Resumen</button>
+    <button data-view="tarjetas">🃏 Tarjetas</button>
+    <button data-view="quiz">✍️ Quiz</button>
+    <button data-view="sopa">🔤 Sopa de letras</button>
+  </nav>
+
+  <!-- ============ RESUMEN ============ -->
+  <section class="view active" id="resumen">
+    <h2>Aparato reproductor femenino <span class="pill fem">Femenino</span></h2>
+    <p class="lead">Órganos y estructuras, su función y características.</p>
+    <div id="fem-list"></div>
+
+    <h2>Aparato reproductor masculino <span class="pill masc">Masculino</span></h2>
+    <p class="lead">Órganos y estructuras, su función y características.</p>
+    <div id="masc-list"></div>
+
+    <h2>Conceptos clave</h2>
+    <p class="lead">Vocabulario fundamental de la reproducción.</p>
+    <div class="gloss" id="gloss-list"></div>
+  </section>
+
+  <!-- ============ TARJETAS ============ -->
+  <section class="view" id="tarjetas">
+    <h2>Tarjetas de estudio</h2>
+    <p class="lead">Lee el concepto, piensa la respuesta y haz clic en la tarjeta para girarla.</p>
+    <div class="fc-filter" id="fc-filter">
+      <button class="active" data-set="all">Todas</button>
+      <button data-set="fem">Femenino</button>
+      <button data-set="masc">Masculino</button>
+      <button data-set="concepto">Conceptos</button>
+    </div>
+    <div class="fc-stage">
+      <div class="fc-card" id="fc-card">
+        <div class="fc-face fc-front">
+          <div class="fc-kicker" id="fc-kicker">Estructura</div>
+          <div class="fc-term" id="fc-term">—</div>
+          <div class="fc-hint">Haz clic para ver la función ↻</div>
+        </div>
+        <div class="fc-face fc-back">
+          <div class="fc-kicker">Función y características</div>
+          <div class="fc-def" id="fc-def">—</div>
+        </div>
+      </div>
+    </div>
+    <div class="fc-controls">
+      <button class="btn" id="fc-prev">← Anterior</button>
+      <span class="count" id="fc-count">1 / 1</span>
+      <button class="btn" id="fc-next">Siguiente →</button>
+    </div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section class="view" id="quiz">
+    <h2>Pon a prueba lo que sabes</h2>
+    <p class="lead">Completa las palabras y elige la alternativa correcta. Luego revisa tu puntaje.</p>
+    <div id="quiz-body"></div>
+    <div class="quiz-actions">
+      <button class="btn primary" id="quiz-check">Revisar respuestas</button>
+      <button class="btn" id="quiz-reset">Reiniciar</button>
+      <span id="score"></span>
+    </div>
+  </section>
+
+  <!-- ============ SOPA ============ -->
+  <section class="view" id="sopa">
+    <h2>Sopa de letras</h2>
+    <p class="lead">Encuentra los 8 conceptos. Haz clic en la primera letra y luego en la última (horizontal, vertical o diagonal).</p>
+    <div class="ws-wrap">
+      <div class="ws-grid" id="ws-grid"></div>
+      <div class="ws-words">
+        <h4>Conceptos a encontrar</h4>
+        <ul id="ws-words"></ul>
+        <button class="btn" id="ws-reset" style="margin-top:1rem;">Reiniciar</button>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Material de estudio · Aparato reproductor humano · Hecho para repasar antes de la prueba 🌱
+  </footer>
+</div>
+
+<script>
+/* ===================== DATOS ===================== */
+const femenino = [
+  { t:"Útero", d:"Lugar donde un óvulo fecundado se implanta y se convierte en feto durante el embarazo.", m:"Interno · es 1" },
+  { t:"Ovarios", d:"Producen óvulos y hormonas sexuales femeninas como el estrógeno y la progesterona.", m:"Internos · son 2" },
+  { t:"Vagina", d:"Recibe el pene durante la reproducción sexual, permite la salida de la sangre menstrual y el paso del bebé durante el parto.", m:"Interna · es 1" },
+  { t:"Oviductos o trompas de Falopio", d:"Conducto que transporta los óvulos hasta el útero y donde ocurre la fecundación.", m:"Internos · son 2" },
+  { t:"Vulva", d:"Conjunto de estructuras externas (labios internos y externos, clítoris, meato urinario, monte de Venus y abertura vaginal). Tiene función protectora.", m:"Genitales externos" },
+];
+const masculino = [
+  { t:"Testículos", d:"Producen espermatozoides y la hormona testosterona.", m:"Externos · son 2" },
+  { t:"Pene", d:"Se introduce en la vagina durante la reproducción; conduce al exterior la orina y el semen.", m:"Externo · es 1" },
+  { t:"Epidídimo", d:"Maduración y almacenamiento de los espermatozoides.", m:"Interno · son 2" },
+  { t:"Conducto eyaculador", d:"Tubo que atraviesa la próstata por el que pasan los espermatozoides.", m:"Interno" },
+  { t:"Conducto deferente", d:"Transporta el esperma desde los testículos hasta la uretra durante la eyaculación.", m:"Interno · son 2" },
+  { t:"Próstata", d:"Produce un líquido que se mezcla con los espermatozoides para formar el semen, nutriéndolos y protegiéndolos.", m:"Interna · es 1" },
+  { t:"Glándula de Cowper (bulbouretral)", d:"Produce un líquido que nutre y lubrica el paso de los espermatozoides.", m:"Interna · son 2" },
+  { t:"Vesícula seminal", d:"Aporta nutrientes para los espermatozoides como parte del semen.", m:"Interna · son 2" },
+  { t:"Uretra", d:"Conducto por el cual salen del cuerpo la orina y el semen.", m:"Conducto compartido" },
+];
+const conceptos = [
+  { t:"Gametos", d:"Nombre de las células reproductoras." },
+  { t:"Reproducción sexual", d:"Forma de reproducción en la cual intervienen gametos." },
+  { t:"Fecundación", d:"Proceso por el cual se unen los gametos." },
+  { t:"Espermatozoide", d:"Nombre del gameto masculino." },
+  { t:"Óvulo", d:"Nombre del gameto femenino." },
+  { t:"Cigoto", d:"Primera célula de un ser vivo que se forma luego de la fecundación." },
+  { t:"Hermafroditas", d:"Seres vivos que pueden originar ambos tipos de gametos (masculinos y femeninos)." },
+  { t:"Ovarios", d:"Órgano reproductor femenino en el cual se producen los gametos." },
+];
+
+/* ===================== TABS ===================== */
+document.querySelectorAll('nav.tabs button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('nav.tabs button').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    b.classList.add('active');
+    document.getElementById(b.dataset.view).classList.add('active');
+  });
+});
+
+/* ===================== RESUMEN ===================== */
+function orgCard(o, cls){
+  return `<div class="org ${cls}"><h3>${o.t}</h3><p>${o.d}</p>${o.m?`<div class="meta">${o.m}</div>`:''}</div>`;
+}
+document.getElementById('fem-list').innerHTML = femenino.map(o=>orgCard(o,'fem')).join('');
+document.getElementById('masc-list').innerHTML = masculino.map(o=>orgCard(o,'masc')).join('');
+document.getElementById('gloss-list').innerHTML = conceptos.map(c=>`<div class="gloss-item"><b>${c.t}:</b> ${c.d}</div>`).join('');
+
+/* ===================== TARJETAS ===================== */
+const allCards = [
+  ...femenino.map(o=>({...o, set:'fem', kicker:'Estructura femenina'})),
+  ...masculino.map(o=>({...o, set:'masc', kicker:'Estructura masculina'})),
+  ...conceptos.map(o=>({...o, set:'concepto', kicker:'Concepto clave'})),
+];
+let fcSet='all', fcIdx=0;
+function fcDeck(){ return fcSet==='all'? allCards : allCards.filter(c=>c.set===fcSet); }
+const fcCard=document.getElementById('fc-card');
+function renderFC(){
+  const deck=fcDeck();
+  if(fcIdx>=deck.length) fcIdx=0;
+  const c=deck[fcIdx];
+  fcCard.classList.remove('flipped');
+  document.getElementById('fc-kicker').textContent=c.kicker;
+  document.getElementById('fc-term').textContent=c.t;
+  document.getElementById('fc-def').textContent=c.d;
+  document.getElementById('fc-count').textContent=`${fcIdx+1} / ${deck.length}`;
+}
+fcCard.addEventListener('click', ()=>fcCard.classList.toggle('flipped'));
+document.getElementById('fc-prev').addEventListener('click', ()=>{ const n=fcDeck().length; fcIdx=(fcIdx-1+n)%n; renderFC(); });
+document.getElementById('fc-next').addEventListener('click', ()=>{ const n=fcDeck().length; fcIdx=(fcIdx+1)%n; renderFC(); });
+document.querySelectorAll('#fc-filter button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('#fc-filter button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active'); fcSet=b.dataset.set; fcIdx=0; renderFC();
+  });
+});
+renderFC();
+
+/* ===================== QUIZ ===================== */
+const fillQs = [
+  { q:"Nombre de las células reproductoras:", a:["gametos","gameto"] },
+  { q:"Proceso por el cual se unen los gametos:", a:["fecundacion","fecundación"] },
+  { q:"Nombre del gameto masculino:", a:["espermatozoide","espermatozoides"] },
+  { q:"Órgano femenino donde se producen los gametos:", a:["ovarios","ovario"] },
+  { q:"Primera célula que se forma luego de la fecundación:", a:["cigoto","zigoto"] },
+  { q:"Seres vivos que originan ambos tipos de gametos:", a:["hermafroditas","hermafrodita"] },
+];
+const mcQs = [
+  { q:"En el caso humano, ¿qué importancia tienen los órganos reproductores?",
+    opts:["Ocurre fecundación externa porque se depositan los gametos en el agua",
+          "Corresponden a un tipo de reproducción asexual",
+          "Al ser uno interno y el otro externo se asegura la fecundación",
+          "No hay fecundación porque no existe compatibilidad entre los órganos"], c:2 },
+  { q:"¿Por qué los organismos que se reproducen asexualmente, en algún momento recurren a la reproducción sexual?",
+    opts:["Porque quieren reducir la cantidad de descendientes",
+          "Para aumentar la variabilidad genética",
+          "Para reducir la tasa de mortalidad de las crías",
+          "Por mejoras de la calidad de vida"], c:1 },
+];
+function norm(s){ return s.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""); }
+const quizBody=document.getElementById('quiz-body');
+let html='<h2 style="font-size:1.05rem;margin-top:0.5rem;">Completa</h2>';
+fillQs.forEach((q,i)=>{
+  html+=`<div class="quiz-q" data-fill="${i}"><div class="qnum">Completar ${i+1}</div>
+  <div class="qtext">${q.q}</div>
+  <input class="fill-input" type="text" autocomplete="off" placeholder="Escribe aquí...">
+  <div class="fill-sol">Respuesta: <b>${q.a[0]}</b></div></div>`;
+});
+html+='<h2 style="font-size:1.05rem;">Selección múltiple</h2>';
+mcQs.forEach((q,i)=>{
+  html+=`<div class="quiz-q" data-mc="${i}"><div class="qnum">Pregunta ${i+1}</div>
+  <div class="qtext">${q.q}</div>`;
+  q.opts.forEach((o,j)=>{ html+=`<button class="opt" data-opt="${j}">${String.fromCharCode(97+j)}) ${o}</button>`; });
+  html+='</div>';
+});
+quizBody.innerHTML=html;
+
+quizBody.querySelectorAll('[data-mc] .opt').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const wrap=btn.closest('[data-mc]');
+    wrap.querySelectorAll('.opt').forEach(o=>o.classList.remove('selected'));
+    btn.classList.add('selected');
+  });
+});
+function checkQuiz(){
+  let score=0, total=fillQs.length+mcQs.length;
+  fillQs.forEach((q,i)=>{
+    const wrap=quizBody.querySelector(`[data-fill="${i}"]`);
+    const input=wrap.querySelector('.fill-input');
+    const ok=q.a.some(a=>norm(a)===norm(input.value));
+    input.classList.toggle('correct',ok); input.classList.toggle('wrong',!ok);
+    wrap.querySelector('.fill-sol').classList.toggle('show',!ok);
+    if(ok) score++;
+  });
+  mcQs.forEach((q,i)=>{
+    const wrap=quizBody.querySelector(`[data-mc="${i}"]`);
+    const sel=wrap.querySelector('.opt.selected');
+    wrap.querySelectorAll('.opt').forEach((o,j)=>{
+      o.classList.add('disabled');
+      if(j===q.c) o.classList.add('correct');
+    });
+    if(sel){
+      const j=+sel.dataset.opt;
+      if(j===q.c) score++; else sel.classList.add('wrong');
+    }
+  });
+  const s=document.getElementById('score');
+  s.textContent=`Puntaje: ${score} / ${total}`;
+  s.style.color = score===total?'var(--accent3)': score>=total/2?'var(--gold)':'var(--accent)';
+}
+function resetQuiz(){
+  quizBody.querySelectorAll('.fill-input').forEach(i=>{ i.value=''; i.classList.remove('correct','wrong'); });
+  quizBody.querySelectorAll('.fill-sol').forEach(s=>s.classList.remove('show'));
+  quizBody.querySelectorAll('.opt').forEach(o=>o.classList.remove('selected','correct','wrong','disabled'));
+  document.getElementById('score').textContent='';
+}
+document.getElementById('quiz-check').addEventListener('click', checkQuiz);
+document.getElementById('quiz-reset').addEventListener('click', resetQuiz);
+
+/* ===================== SOPA DE LETRAS ===================== */
+const wsWords=["GAMETOS","SEXUAL","FECUNDACION","OVARIOS","ESPERMATOZOIDE","CIGOTO","HERMAFRODITA","OVULO"];
+const WS_SIZE=15;
+const dirs=[[0,1],[1,0],[1,1],[1,-1],[0,-1],[-1,0],[-1,-1],[-1,1]];
+let wsGrid=[], wsPlaced=[];
+function buildWS(){
+  wsGrid=Array.from({length:WS_SIZE},()=>Array(WS_SIZE).fill(''));
+  wsPlaced=[];
+  const words=[...wsWords].sort((a,b)=>b.length-a.length);
+  for(const w of words){
+    let placed=false;
+    for(let tries=0; tries<300 && !placed; tries++){
+      const dir=dirs[Math.floor(Math.random()*dirs.length)];
+      const r0=Math.floor(Math.random()*WS_SIZE), c0=Math.floor(Math.random()*WS_SIZE);
+      const rEnd=r0+dir[0]*(w.length-1), cEnd=c0+dir[1]*(w.length-1);
+      if(rEnd<0||rEnd>=WS_SIZE||cEnd<0||cEnd>=WS_SIZE) continue;
+      let fits=true;
+      for(let k=0;k<w.length;k++){
+        const ch=wsGrid[r0+dir[0]*k][c0+dir[1]*k];
+        if(ch!=='' && ch!==w[k]){ fits=false; break; }
+      }
+      if(!fits) continue;
+      for(let k=0;k<w.length;k++){ wsGrid[r0+dir[0]*k][c0+dir[1]*k]=w[k]; }
+      wsPlaced.push(w); placed=true;
+    }
+  }
+  const L="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  for(let r=0;r<WS_SIZE;r++)for(let c=0;c<WS_SIZE;c++)
+    if(wsGrid[r][c]==='') wsGrid[r][c]=L[Math.floor(Math.random()*26)];
+}
+const wsGridEl=document.getElementById('ws-grid');
+const wsWordsEl=document.getElementById('ws-words');
+let wsStart=null, wsFound=new Set();
+function renderWS(){
+  buildWS(); wsFound=new Set(); wsStart=null;
+  wsGridEl.style.gridTemplateColumns=`repeat(${WS_SIZE}, 1fr)`;
+  wsGridEl.innerHTML='';
+  for(let r=0;r<WS_SIZE;r++)for(let c=0;c<WS_SIZE;c++){
+    const d=document.createElement('div');
+    d.className='ws-cell'; d.textContent=wsGrid[r][c];
+    d.dataset.r=r; d.dataset.c=c;
+    d.addEventListener('click',()=>wsClick(r,c,d));
+    wsGridEl.appendChild(d);
+  }
+  wsWordsEl.innerHTML=wsWords.map(w=>`<li data-w="${w}">${w}</li>`).join('');
+}
+function cellAt(r,c){ return wsGridEl.querySelector(`[data-r="${r}"][data-c="${c}"]`); }
+function clearSel(){ wsGridEl.querySelectorAll('.ws-cell.sel').forEach(c=>c.classList.remove('sel')); }
+function wsClick(r,c,el){
+  if(!wsStart){ wsStart={r,c,el}; el.classList.add('sel'); return; }
+  // second click: validate straight line
+  const dr=r-wsStart.r, dc=c-wsStart.c;
+  const adr=Math.sign(dr), adc=Math.sign(dc);
+  const straight = (dr===0||dc===0||Math.abs(dr)===Math.abs(dc));
+  if(!straight){ clearSel(); wsStart={r,c,el}; el.classList.add('sel'); return; }
+  const len=Math.max(Math.abs(dr),Math.abs(dc))+1;
+  let str='', cells=[];
+  for(let k=0;k<len;k++){ const rr=wsStart.r+adr*k, cc=wsStart.c+adc*k; str+=wsGrid[rr][cc]; cells.push([rr,cc]); }
+  const rev=str.split('').reverse().join('');
+  const match=wsWords.find(w=>(w===str||w===rev) && !wsFound.has(w));
+  clearSel();
+  if(match){
+    wsFound.add(match);
+    cells.forEach(([rr,cc])=>cellAt(rr,cc).classList.add('found'));
+    wsWordsEl.querySelector(`[data-w="${match}"]`).classList.add('done');
+    if(wsFound.size===wsWords.length) setTimeout(()=>alert('¡Excelente! Encontraste los 8 conceptos. 🎉'),200);
+  }
+  wsStart=null;
+}
+document.getElementById('ws-reset').addEventListener('click', renderWS);
+renderWS();
+</script>
+</body>
+</html>
